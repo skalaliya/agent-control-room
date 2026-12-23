@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "controlroom"
+version = "0.1.0"
+description = "AI agents that investigate security alerts and ask a person before they act"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Sam Kalaliya" }]
+dependencies = [
+  "mcp>=2.4,<3",
+  "fastapi>=0.168",
+  "uvicorn>=0.30",
+  "httpx>=0.28",
+  "jsonschema>=4.23",
+  "pyyaml>=6",
+  "opentelemetry-sdk>=1.30",
+]
+
+[project.optional-dependencies]
+otlp = ["opentelemetry-exporter-otlp-proto-http>=1.30"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.8"]
+
+[project.scripts]
+controlroom = "controlroom.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/controlroom"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.pycodestyle]
+max-line-length = 105 # the formatter aims for 100 and leaves long text alone
