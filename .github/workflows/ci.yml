@@ -1,0 +1,51 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}", cache: pip}
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+      - name: Investigations and attacks
+        run: controlroom eval | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # stops on a failure before the pipe too
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: web}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  image:
+    runs-on: ubuntu-latest
+    needs: [python, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t controlroom .
+      - name: Start it and ask for the page
+        run: |
+          docker run -d --name controlroom -p 8080:8080 controlroom
+          curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/ > /dev/null
+          curl --fail --silent http://localhost:8080/api/demo-users | grep -q lead
+      - if: failure()
+        run: docker logs controlroom

@@ -1,0 +1,13 @@
+services:
+  controlroom:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [data:/data]
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    depends_on: [jaeger]
+  jaeger:
+    image: jaegertracing/jaeger:2.4.0
+    ports: ["127.0.0.1:16686:16686"]
+volumes:
+  data:
