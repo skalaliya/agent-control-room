@@ -1,0 +1,42 @@
+# What agents may do. Anything that is not listed here is refused.
+limits:
+  steps: 16            # model decisions in one investigation
+  tokens: 60000
+  refused_calls: 4     # after this many mistakes a person takes over
+  approval_minutes: 240
+
+tools:
+  get_user: {access: read}
+  get_device: {access: read}
+  get_email: {access: read, untrusted: true}   # written by whoever sent it
+  lookup_indicator: {access: read}
+  query_logs: {access: read}
+  search_playbooks: {access: read}
+
+  # Easy to undo and touches nobody inside, so it needs no approval.
+  block_sender:
+    access: act
+    target: {domain: domain}
+    approval: none
+    most_per_run: 2
+    never: [kestrel.example]
+
+  revoke_sessions:
+    access: act
+    target: {user: user_id}
+    approval: analyst
+    most_per_run: 5
+
+  disable_account:
+    access: act
+    target: {user: user_id}
+    approval: analyst
+    lead_when: [vip, service account]
+    most_per_run: 5
+
+  isolate_device:
+    access: act
+    target: {device: device_id}
+    approval: analyst
+    lead_when: [server]
+    most_per_run: 2
